@@ -264,3 +264,10 @@ input:not([type=checkbox]),textarea,select{font-size:16px!important}
 #workspace #library-search{background:#fff}
 #workspace .reader-head,#reader .reader-head{letter-spacing:-.01em}
 #workspace [data-panel=overview] button:focus-visible{outline-offset:-2px}
+
+.gate-visual{align-items:end;padding:clamp(24px,5vw,80px)}
+.gate-landscape{object-position:50% 35%}
+.gate-visual-content{gap:15px}
+.gate-visual-label{background:#05245eaa;border-radius:4px;padding:4px 8px}
+.gate-privacy-card{box-shadow:0 14px 56px #00123433;border-radius:10px}
+.gate-pills span{background:#fff;color:#102446}

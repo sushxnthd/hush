@@ -13,7 +13,18 @@ function attestation(file){
   const legal=name==='legal-support-surface';
   const requireIndependent=['privacy-reproduction','independent-reproduction','security-review'].includes(name);
   const requireArtifacts=['platform-keystore','real-actions-e2e','reliability-soak','recovery-drill','distribution-signing','update-rollback','sbom-checksums'].includes(name);
-  const paths=legal?['scripts/write-product-site.mjs','scripts/reference-pages.mjs','PRIVACY.md','TERMS.md','SUPPORT.md','SECURITY.md']:['src','clients','public','package.json','scripts/build-release.mjs','scripts/release-verify.mjs','scripts/release-runtime-smoke.mjs',...(requireIndependent?['research','bench']:[])];
+  const paths=legal?['PRIVACY.md','TERMS.md','SUPPORT.md','SECURITY.md']:['src','clients','public','package.json','scripts/build-release.mjs','scripts/release-verify.mjs','scripts/release-runtime-smoke.mjs',...(requireIndependent?['research','bench']:[])];
+  // The public workspace has a separate entry point from the local runtime.
+  // A browser change must invalidate reviews that cover its behavior.
+  if(['security-review','accessibility-usability','legal-support-surface','recovery-drill'].includes(name)){
+    paths.push('app/index.html','assets/workspace.js','assets/workspace-core.js','assets/workspace.css',
+      'scripts/build-website.mjs','scripts/version-website-assets.mjs');
+  }
+  if(legal||name==='accessibility-usability'){
+    paths.push('scripts/write-product-site.mjs','scripts/reference-components.mjs','scripts/reference-pages.mjs',
+      'scripts/reference-stats.mjs','scripts/tide.mjs','assets/product-site.js','assets/product-site.css',
+      'assets/reference-site.css','assets/reference-pages.css','assets/tide');
+  }
   let result={pass:false,reason:'evidence file missing'};
   if(exists(file)){try{result=validateReleaseEvidence(JSON.parse(text(file)),{root,paths,requireIndependent,requireArtifacts,requirement:name});}catch{result={pass:false,reason:'invalid evidence JSON'};}}
   evidenceResults.set(file,result);
