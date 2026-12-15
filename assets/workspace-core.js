@@ -12,14 +12,14 @@ export function validateEnvelope(e) {
       typeof e.ciphertext!=='string' || e.ciphertext.length>MAX_BYTES*2) throw Error('This is not a supported Hush encrypted backup.');
   try {if(bytes(e.salt).length!==16 || bytes(e.iv).length!==12 || bytes(e.ciphertext).length<16) throw Error();}
   catch {throw Error('The encrypted backup is malformed.');}
-  return e;
+  return {format:e.format,kdf:e.kdf,iterations:e.iterations,revision:e.revision,salt:e.salt,iv:e.iv,ciphertext:e.ciphertext};
 }
 export function validateWorkspace(data) {
   if(!data || data.version!==1 || !Array.isArray(data.notes) || !Array.isArray(data.memories) || !Array.isArray(data.activity)) throw Error('The workspace format is unsupported.');
   if(data.notes.length>1000 || data.memories.length>1000 || data.activity.length>500) throw Error('The workspace exceeds its storage limits.');
   const ids=new Set();
   for(const [list,kind] of [[data.notes,'note'],[data.memories,'memory']]) for(const item of list) {
-    if(!item || typeof item.id!=='string' || ids.has(item.id) || item.id.length>100 || typeof item.title!=='string' || item.title.length>120 ||
+    if(!item || typeof item.id!=='string' || !item.id.trim() || ids.has(item.id) || item.id.length>100 || typeof item.title!=='string' || item.title.length>120 ||
       typeof item.text!=='string' || item.text.length>20000 || !Number.isFinite(item.createdAt) || Math.abs(item.createdAt)>8640000000000000 ||
       (item.updatedAt!==undefined&&(!Number.isFinite(item.updatedAt)||Math.abs(item.updatedAt)>8640000000000000)) ||
       (kind==='memory' && !['pending','approved','rejected'].includes(item.status))) throw Error('Invalid workspace record.');
@@ -95,14 +95,52 @@ export class WorkspaceStorage {
     return this.connection;
   }
   async read() {const db=await this.db();return new Promise((resolve,reject)=>{const r=db.transaction('sealed').objectStore('sealed').get('workspace');r.onsuccess=()=>resolve(r.result??null);r.onerror=()=>reject(Error('Could not read this browser’s workspace.'));});}
-  async write(envelope,expectedRevision) {
+  async write(envelope,expectedRevision,expectedEnvelope) {
     validateEnvelope(envelope);
     const db=await this.db();
     return new Promise((resolve,reject)=>{
       const tx=db.transaction('sealed','readwrite'),store=tx.objectStore('sealed'),r=store.get('workspace');
       let conflict=false;
-      r.onsuccess=()=>{if((r.result?.revision??null)!==expectedRevision){conflict=true;tx.abort();}else store.put(envelope,'workspace');};
+      r.onsuccess=()=>{if((r.result?.revision??null)!==expectedRevision || (expectedEnvelope!==undefined && !sameSnapshot(r.result,expectedEnvelope))){conflict=true;tx.abort();}else store.put(envelope,'workspace');};
       tx.oncomplete=()=>resolve();tx.onabort=()=>reject(Error(conflict?'Workspace changed in another tab. Lock and unlock to load the latest version.':'Could not save. Your browser may be out of storage.'));tx.onerror=()=>{};
     });
   }
+}
+
+export function sameSnapshot(a,b) {
+  if(a==null || b==null) return a==null && b==null;
+  return ['revision','format','kdf','iterations','salt','iv','ciphertext'].every(k=>a[k]===b[k]);
+}
+
+// Integer minor units avoid floating point boundary errors.
+function evaluateOffers(limit,prices){
+  const parse=value=>{
+    if(typeof value!=='string'||!/^\d{1,9}(?:\.\d{1,2})?$/.test(value.trim()))
+      throw Error('Use up to 9 digits and 2 decimal places, without currency symbols or commas.');
+    const [whole,fraction='']=value.trim().split('.');
+    return Number(whole)*100+Number(fraction.padEnd(2,'0'));
+  };
+  const ceiling=parse(limit);
+  const rows=String(prices).trim().split(/\r?\n/);
+  if(rows.length<2||rows.length>8)throw Error('Enter 2 to 8 offers, one price per line.');
+  const offers=rows.map(parse);
+  const index=offers.findIndex(price=>price<=ceiling);
+  // A winner discloses a lower bound, and all earlier offers failed.
+  const earlier=index<0?offers:offers.slice(0,index);
+  return {index,low:index<0?0:offers[index],high:earlier.length?Math.min(...earlier)-1:99999999999};
+}
+
+// This is the only output intended for copying.
+export function privateChoice(limit,prices){
+  const {index}=evaluateOffers(limit,prices);
+  return index<0?'None of these offers work for me.':'I choose option '+(index+1)+'.';
+}
+
+// Local preview only. Do not append this information to the copy payload.
+export function inferredRange(limit,prices){
+  const {low,high}=evaluateOffers(limit,prices);
+  const amount=n=>(n/100).toFixed(2);
+  if(low===high)return 'This choice reveals your exact limit of '+amount(low)+'.';
+  const range=high===99999999999?'at least '+amount(low):low===0?'at most '+amount(high):amount(low)+' to '+amount(high);
+  return 'Someone who knows the prices and order could infer a limit of '+range+'.';
 }

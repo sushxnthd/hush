@@ -41,3 +41,50 @@
 @media(width<=900px){.gate{grid-template-columns:1fr 1fr}.gate-auth{padding:28px 24px}.gate-visual{padding:28px}.gate-privacy-card{padding:22px}.gate-privacy-card h2{font-size:22px}.gate-pills{gap:6px}}
 @media(width<=700px){.gate{display:block;padding:24px 20px;min-height:100svh}.gate-auth{max-width:408px;padding:24px 16px;margin:auto}.gate-visual{display:none}.gate-auth>.brand{margin-bottom:32px}.gate-card h2{font-size:28px}.gate-footer{margin-top:25px}.list-heading{flex-wrap:wrap}.app-top .badge{white-space:normal;text-align:right}}
 @media(forced-colors:active){button,input,textarea,select{border:1px solid ButtonText}.gate-privacy-card{border:1px solid CanvasText}}
+
+/* Console */
+.app-rail{overflow-y:auto}
+#limit{-webkit-text-security:disc}
+#limit:focus{-webkit-text-security:none}
+.app-rail .nav{font-size:13px;min-height:40px}
+.app-rail .nav svg{flex:none}
+.app-top{height:62px;color:#555e6a}
+.rail-caption,.divider,.gate-card .divider{color:#626973}
+.intro,.quick{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.intro{margin:20px 0 24px}
+.intro h1{font-size:clamp(28px,3.2vw,40px)}
+.intro button,.quick button,.choice-hero button{font-size:13px;min-height:38px;padding:9px 14px}
+.choice-hero{position:relative;isolation:isolate;background:#0955df;color:white;padding:30px 36px;overflow:hidden}
+.choice-hero .eyebrow{color:#e8f2ff;font-size:10px}
+.choice-hero h2{font-size:clamp(30px,3vw,44px);letter-spacing:-.055em;margin:12px 0 10px;line-height:1.05}
+.choice-hero p{color:#f5faff;font-size:14px;max-width:350px;margin-bottom:21px}
+.choice-hero button{border:0;color:#094abf}
+.signal{position:absolute;width:49%;height:100%;right:0;top:0;z-index:-1;color:#c9e6ff}
+.choice-hero>div{max-width:53%}
+.quick{justify-content:flex-start;flex-wrap:wrap}
+.quick button{display:inline-flex;gap:10px;align-items:center}
+[data-panel=overview] .choice-hero+.stats{border-top:none;margin-bottom:22px}
+.stats button{padding:20px 28px}
+.stats strong{font-size:36px}
+.stats button:hover small{color:var(--blue)}
+#match{display:block;font-size:26px;letter-spacing:-.04em;line-height:1.2;padding:26px 0 16px}
+#choice-form p{margin-bottom:12px}
+#clear-match{margin-left:10px}
+#clear-match+p{margin:22px 0 0}
+#memory-search{margin-bottom:14px}
+.record,.selection,.record h3,.record-text,#context-preview,.activity-row{overflow-wrap:anywhere;min-width:0}
+#gate-error.error,.status.error{color:#a12929}
+#main:focus{outline:none}
+#app-status.error{position:sticky;top:0;background:#fff4ef;padding:12px;z-index:2}
+@media(max-width:900px){.choice-hero{padding:24px}.stats button{padding:16px}.signal{width:40%}.choice-hero>div{max-width:65%}}
+@media(max-width:700px){
+.app-rail{overflow:visible}.app-rail .nav{font-size:12px;gap:7px;padding:9px}.app-top{height:45px}
+.intro{margin:14px 0 18px}.intro button{padding:8px;font-size:12px}
+.choice-hero{padding:22px 18px}.choice-hero>div{max-width:none}.signal{height:66px;width:108px;top:auto;bottom:6px;right:8px}
+.choice-hero h2{font-size:29px}.choice-hero p{font-size:13px}.choice-hero button{font-size:12px;padding:9px}
+.stats button{padding:12px 8px;min-width:0}.stats strong{font-size:29px}.stats small{font-size:11px;text-align:left}.stats span{font-size:9px;text-align:left}
+.quick{gap:8px}.quick button{flex:1;justify-content:center;font-size:12px;padding:9px;gap:6px}.quick svg{flex:none}
+input:not([type=checkbox]),textarea,select{font-size:16px!important}
+}
+@media(max-width:370px){.signal{width:76px}.intro h1{font-size:24px}.stats span{font-size:9px}.gate-auth{padding:16px 0}}
+@media(forced-colors:active){.choice-hero{border:1px solid CanvasText}}

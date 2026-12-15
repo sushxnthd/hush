@@ -7,7 +7,7 @@ async function api(path,body,method=body?'POST':'GET'){
 }
 function notice(message,error=false){$('#runtime-message').textContent=message;$('#runtime-message').classList.toggle('error',error);}
 async function run(fn){if(working)return;working=true;try{await fn();}catch(e){notice(e.message,true);if(e.status===401){$('#runtime-error').hidden=false;$('#runtime-error').textContent='This dashboard needs an authenticated session. Run “node clients/desktop/hush-desktop.mjs dashboard” on this computer to open it securely.';}}finally{working=false;}}
-function view(name){$$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);$$('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===name);if(b.dataset.view===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('#page-breadcrumb').textContent='Local runtime / '+$(`[data-view="${name}"]`).textContent.trim().replace(/[◫▤◇↗≡⊙]/g,'');$('#main').focus();}
+function view(name){$$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);$$('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===name);if(b.dataset.view===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('#page-breadcrumb').textContent='Local runtime / '+$(`[data-view="${name}"]`).textContent.trim().replace(/[◫▤◇↗≡⊙]/g,'');$('#main').focus({preventScroll:true});window.scrollTo(0,0);}
 $$('[data-view],[data-go]').forEach(b=>b.addEventListener('click',()=>view(b.dataset.view||b.dataset.go)));
 async function refresh(){
   const [s,c,m,p,r,t,v,f]=await Promise.all([api('/api/status'),api('/api/context'),api('/api/context/owner/memory'),api('/api/pending'),api('/api/receipts'),api('/api/privacy/trust'),api('/api/vault'),api('/api/privacy/footprint')]);
@@ -35,8 +35,16 @@ $('#connect-github').addEventListener('click',()=>run(async()=>{const out=await 
 $('#poll-github').addEventListener('click',()=>run(async()=>{const out=await api('/api/onboarding/github/poll',{sessionId:$('#poll-github').dataset.session});notice(out.connected?'GitHub connected.':out.status||'Authorization is pending.');await refresh();}));
 $('#refresh-runtime').addEventListener('click',()=>run(async()=>{await refresh();notice('Runtime status refreshed.');}));
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.memoryAction)run(async()=>{await api(`/api/context/owner/memory/${encodeURIComponent(b.dataset.id)}/${b.dataset.memoryAction}`,{});await refresh();notice('Memory decision saved.');});
-  if(b.dataset.approval)run(async()=>{await api(`/api/pending/${encodeURIComponent(b.dataset.id)}/${b.dataset.approval}`,{});await refresh();notice('Approval decision recorded.');});
+  if(b.dataset.memoryAction)run(async()=>{
+    if(b.dataset.memoryAction==='approve'&&!confirm('Save this proposal as a memory? Review the value and its source before accepting.'))return;
+    await api(`/api/context/owner/memory/${encodeURIComponent(b.dataset.id)}/${b.dataset.memoryAction}`,{});await refresh();notice('Memory decision saved.');});
+  if(b.dataset.approval)run(async()=>{
+    if(b.dataset.approval==='approve'){
+      const request=b.closest('article')?.querySelector('pre')?.textContent;
+      if(!request)throw Error('Refresh the request before approving.');
+      if(!confirm('Allow this request? Check the destination and scope before continuing.\n\n'+request))return;
+    }
+    await api(`/api/pending/${encodeURIComponent(b.dataset.id)}/${b.dataset.approval}`,{});await refresh();notice('Approval decision recorded.');});
   if(b.dataset.removeContext)run(async()=>{if(!confirm('Remove this context from the local kernel? Backups or external copies may retain it.'))return;await api('/api/context/owner/remove',{path:b.dataset.removeContext});await refresh();notice('Private context removed.');});
   if(b.dataset.removeVault)run(async()=>{if(!confirm('Remove this saved credential? Connected workflows may stop working.'))return;await api('/api/vault/'+encodeURIComponent(b.dataset.removeVault),null,'DELETE');await refresh();notice('Credential removed.');});
   if(b.dataset.trustAgent)run(async()=>{await api('/api/privacy/trust',{agent:b.dataset.trustAgent,level:b.dataset.trustLevel});await refresh();notice('Trust level updated.');});
