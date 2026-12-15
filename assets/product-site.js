@@ -33,7 +33,7 @@ document.querySelectorAll('[data-walk]').forEach(fig=>{
    timer=setInterval(()=>{select(at+1);if(at===3)stop()},4300);
  });
  select(0);
- animations.push({sync:()=>{if(document.hidden)stop()},pause:stop,preference:stop});
+ animations.push({sync:()=>{if(document.hidden)return stop();if(timer&&!hasObserver){const r=fig.getBoundingClientRect();if(r.bottom<=0||r.top>=innerHeight)stop()}},pause:stop,preference:stop});
  if(hasObserver)new IntersectionObserver(entries=>{if(!entries[0].isIntersecting)stop()}).observe(fig);
 });
 document.querySelectorAll('.offer-lab').forEach(box=>{

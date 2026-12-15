@@ -17,94 +17,93 @@ function target(){
     getBoundingClientRect(){return {top:10,bottom:200};}
   };
 }
-function harness({observer=true,reduced=false,active=false,pixel=false}={}){
-  const window=target(),document=target(),motion=target(),video=target(),button=target(),field=target(),mark=target(),reveal=target();
-  const intersections=[],timers=new Map();let timerId=0;
-  const stream=target(),section=target(),pixelButton=target();
-  stream.dataset.heights='1';stream.closest=()=>section;
-  stream.querySelectorAll=()=>Array.from({length:8},target);
-  section.querySelector=()=>pixelButton;
+function harness({observer=true,reduced=false,active=false}={}){
+  const window=target(),document=target(),motion=target(),play=target(),walk=target(),mark=target(),reveal=target();
+  const steps=Array.from({length:4},target),panes=Array.from({length:4},target);
+  const slider=target(),answer=target(),cap=target(),inferred=target(),lab=target();
+  const prices=[320,220,150].map(price=>Object.assign(target(),{dataset:{price:String(price)}}));
+  const intersections=new Map(),timers=new Map();let timerId=0;
+  slider.value='250';
+  lab.querySelector=s=>({input:slider,output:cap,'#answer':answer,'#inferred':inferred})[s];
+  lab.querySelectorAll=s=>s==='[data-price]'?prices:[];
+  walk.querySelector=s=>s==='.loop-motion'?play:null;
+  walk.querySelectorAll=s=>s==='[data-loop-step]'?steps:s==='.walk-step'?panes:[];
   motion.matches=reduced;
-  video.paused=true;video.plays=0;
-  video.play=async()=>{video.paused=false;video.plays++;};
-  video.pause=()=>{video.paused=true;};
-  field.querySelector=selector=>selector==='video'?video:selector==='.media-toggle'?button:null;
   const activeLink={offsetTop:200,offsetHeight:24};
-  document.hidden=false;
   document.documentElement=target();
   document.fonts={ready:Promise.resolve()};
-  document.querySelector=selector=>selector==='.nav-mark'?mark:selector==='.nav-doors a[aria-current]'&&active?activeLink:null;
-  document.querySelectorAll=selector=>selector==='.figure,.row figure.tile'?[field]:selector==='[data-reveal]'?[reveal]:selector==='[data-stream]'&&pixel?[stream]:[];
-  const context={window,document,matchMedia:()=>motion,innerHeight:900,innerWidth:1363,setTimeout:fn=>{timers.set(++timerId,fn);return timerId;},clearTimeout:id=>timers.delete(id),requestAnimationFrame:fn=>fn(),addEventListener:window.addEventListener.bind(window)};
+  document.querySelector=s=>s==='.nav-mark'?mark:s==='.nav-doors a[aria-current]'&&active?activeLink:null;
+  document.querySelectorAll=s=>({'[data-walk]':[walk],'[data-reveal]':[reveal],'.offer-lab':[lab]})[s]||[];
+  const context={window,document,matchMedia:()=>motion,innerHeight:900,
+    setInterval:fn=>{timers.set(++timerId,fn);return timerId;},clearInterval:id=>timers.delete(id),
+    requestAnimationFrame:fn=>fn(),addEventListener:window.addEventListener.bind(window)};
   if(observer){
     context.IntersectionObserver=class {
       constructor(fn){this.fn=fn;}
-      observe(element){intersections.push({element,fn:this.fn});}
-      unobserve(){}
+      observe(element){intersections.set(element,this.fn);}
+      unobserve(element){intersections.delete(element);}
     };
     window.IntersectionObserver=context.IntersectionObserver;
   }
   vm.runInNewContext(script,context);
-  return {window,document,motion,video,button,field,mark,reveal,stream,pixelButton,timers,
-    intersect(element,visible){for(const item of intersections.filter(i=>i.element===element))item.fn([{target:element,isIntersecting:visible}]);}
+  return {window,document,motion,mark,reveal,steps,panes,play,walk,timers,slider,answer,cap,inferred,prices,
+    tick(){for(const fn of timers.values())fn();},
+    intersect(isIntersecting){intersections.get(walk)([{target:walk,isIntersecting}]);},
+    select(i){assert.deepEqual(panes.filter(p=>!p.hidden),[panes[i]]);assert.equal(steps[i].attributes.get('aria-pressed'),'true');}
   };
 }
-
-test('marketing video resumes after a back/forward-cache restore',async()=>{
-  const h=harness();h.intersect(h.field,true);await flush();
-  assert.equal(h.video.paused,false);
-  h.window.emit('pagehide');assert.equal(h.video.paused,true);
-  h.window.emit('pageshow');await flush();
-  assert.equal(h.video.paused,false);assert.equal(h.video.plays,2);
-});
-
-test('a manual pause survives visibility changes and page restoration',async()=>{
-  const h=harness();h.intersect(h.field,true);await flush();h.button.emit('click');
-  h.window.emit('pagehide');h.window.emit('pageshow');h.document.emit('visibilitychange');await flush();
-  assert.equal(h.video.paused,true);assert.equal(h.video.plays,1);
-});
-
-test('reduced motion stops footage immediately and reveals static content',async()=>{
-  const h=harness();h.intersect(h.field,true);await flush();
-  h.motion.matches=true;h.motion.emit('change');await flush();
-  assert.equal(h.video.paused,true);assert.equal(h.reveal.classList.contains('is-visible'),true);
-  h.motion.matches=false;h.motion.emit('change');await flush();assert.equal(h.video.paused,false);
-});
-
-test('background tabs pause media without reviving a delayed play promise',async()=>{
-  const h=harness();h.intersect(h.field,true);
-  h.document.hidden=true;h.document.emit('visibilitychange');await flush();
-  assert.equal(h.video.paused,true);assert.equal(h.field.classList.contains('playing'),false);
-  h.document.hidden=false;h.document.emit('visibilitychange');await flush();assert.equal(h.video.paused,false);
-});
-
-test('the no-observer fallback plays visible media and stops it offscreen',async()=>{
-  const h=harness({observer:false});await flush();assert.equal(h.video.paused,false);
-  h.field.getBoundingClientRect=()=>({top:1200,bottom:1400});h.window.emit('scroll');await flush();assert.equal(h.video.paused,true);
-});
-
 test('secondary pages do not show a stray navigation square',async()=>{
   const h=harness();await flush();assert.equal(h.mark.hidden,true);
   const current=harness({active:true});await flush();assert.equal(current.mark.hidden,false);assert.equal(current.mark.style.getPropertyValue('--y'),'209px');
 });
 
-test('static motion preference never autoplays media',async()=>{
-  const h=harness({reduced:true});h.intersect(h.field,true);await flush();assert.equal(h.video.plays,0);
-  h.button.emit('click');await flush();assert.equal(h.video.plays,1);
+test('walkthrough never autoplays, including when reduced motion is requested',()=>{
+  for(const reduced of [true,false]){
+    const h=harness({reduced});h.intersect(true);h.tick();h.select(0);assert.equal(h.timers.size,0);
+  }
 });
-
-test('pixel playback controls express user intent without animating an offscreen stream',()=>{
-  const h=harness({pixel:true});h.stream.getBoundingClientRect=()=>({top:1200,bottom:1256});
-  h.intersect(h.stream,false);assert.equal(h.pixelButton.textContent,'Pause pixel animation');assert.equal(h.timers.size,0);
-  h.pixelButton.emit('click');assert.equal(h.pixelButton.textContent,'Play pixel animation');
-  h.pixelButton.emit('click');assert.equal(h.pixelButton.textContent,'Pause pixel animation');assert.equal(h.timers.size,0);
-  h.intersect(h.stream,true);assert.equal(h.timers.size,1);
-  h.pixelButton.emit('click');assert.equal(h.timers.size,0);assert.equal(h.pixelButton.attributes.get('aria-pressed'),'false');
+test('user playback visits all four steps once then stops and can restart',()=>{
+  const h=harness();h.play.emit('click');
+  for(let i=1;i<4;i++){h.tick();h.select(i);}
+  assert.equal(h.timers.size,0);assert.equal(h.play.attributes.get('aria-pressed'),'false');
+  h.play.emit('click');h.select(0);assert.equal(h.timers.size,1);
 });
-
-test('pixel playback clears pending work in background tabs and restores the chosen state',()=>{
-  const h=harness({pixel:true});h.intersect(h.stream,true);assert.equal(h.timers.size,1);
-  h.document.hidden=true;h.document.emit('visibilitychange');assert.equal(h.timers.size,0);
-  h.document.hidden=false;h.window.emit('pageshow');assert.equal(h.timers.size,1);
-  h.motion.matches=true;h.motion.emit('change');assert.equal(h.timers.size,0);assert.equal(h.pixelButton.textContent,'Play pixel animation');
+test('manual step selection stops playback and updates accessibility state',()=>{
+  const h=harness();h.play.emit('click');h.steps[2].emit('click');h.tick();h.select(2);
+  assert.equal(h.timers.size,0);assert.equal(h.steps[0].attributes.get('aria-pressed'),'false');
+});
+test('manual pause survives visibility changes and page restoration',()=>{
+  const h=harness();h.play.emit('click');h.tick();h.play.emit('click');
+  h.document.emit('visibilitychange');h.window.emit('pageshow');h.tick();h.select(1);assert.equal(h.timers.size,0);
+});
+test('page hide clears pending work and restores the chosen step',()=>{
+  const h=harness();h.play.emit('click');h.tick();h.window.emit('pagehide');h.window.emit('pageshow');
+  h.tick();h.select(1);assert.equal(h.timers.size,0);
+});
+test('background tabs stop playback until the user explicitly resumes',()=>{
+  const h=harness();h.play.emit('click');h.document.hidden=true;h.document.emit('visibilitychange');
+  h.document.hidden=false;h.document.emit('visibilitychange');h.tick();h.select(0);assert.equal(h.timers.size,0);
+});
+test('reduced motion stops playback and reveals static content',()=>{
+  const h=harness();h.play.emit('click');h.motion.matches=true;h.motion.emit('change');
+  assert.equal(h.timers.size,0);assert(h.reveal.classList.contains('is-visible'));
+});
+test('leaving the viewport pauses the walkthrough',()=>{
+  const h=harness();h.play.emit('click');h.intersect(false);h.intersect(true);
+  assert.equal(h.timers.size,0);h.select(0);
+});
+test('without IntersectionObserver content is readable and offscreen playback stops',()=>{
+  const h=harness({observer:false});assert(h.reveal.classList.contains('is-visible'));
+  h.play.emit('click');h.tick();h.select(1);
+  h.walk.getBoundingClientRect=()=>({top:-500,bottom:-100});h.window.emit('scroll');h.tick();h.select(1);
+  assert.equal(h.timers.size,0);
+});
+test('choice and inference match every price threshold and the two extremes',()=>{
+  const h=harness();
+  for(const [price,index,range] of [[100,-1,'below 150'],[149,-1,'below 150'],[150,2,'150 to 219.99'],[219,2,'150 to 219.99'],[220,1,'220 to 319.99'],[319,1,'220 to 319.99'],[320,0,'at least 320'],[400,0,'at least 320']]){
+    h.slider.value=String(price);h.slider.emit('input');
+    assert.equal(h.cap.textContent,String(price));assert(h.inferred.textContent.includes(range));
+    assert.equal(h.answer.textContent,index<0?'None of these offers work for me.':'I choose option '+(index+1)+'.');
+    h.prices.forEach((p,i)=>assert.equal(p.classList.contains('chosen'),i===index));
+  }
 });
