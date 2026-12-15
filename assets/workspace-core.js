@@ -19,7 +19,7 @@ export function validateWorkspace(data) {
   if(data.notes.length>1000 || data.memories.length>1000 || data.activity.length>500) throw Error('The workspace exceeds its storage limits.');
   const ids=new Set();
   for(const [list,kind] of [[data.notes,'note'],[data.memories,'memory']]) for(const item of list) {
-    if(!item || typeof item.id!=='string' || !item.id.trim() || ids.has(item.id) || item.id.length>100 || typeof item.title!=='string' || item.title.length>120 ||
+    if(!item || (item.pinned!==undefined&&typeof item.pinned!=='boolean') || typeof item.id!=='string' || !item.id.trim() || ids.has(item.id) || item.id.length>100 || typeof item.title!=='string' || item.title.length>120 ||
       typeof item.text!=='string' || item.text.length>20000 || !Number.isFinite(item.createdAt) || Math.abs(item.createdAt)>8640000000000000 ||
       (item.updatedAt!==undefined&&(!Number.isFinite(item.updatedAt)||Math.abs(item.updatedAt)>8640000000000000)) ||
       (kind==='memory' && !['pending','approved','rejected'].includes(item.status))) throw Error('Invalid workspace record.');

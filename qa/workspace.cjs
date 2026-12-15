@@ -15,9 +15,15 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert/s
  const page=await ctx.newPage();page.setDefaultTimeout(4500);page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,120))});
  const at=s=>page.locator(s),click=s=>at(s).click(),fill=(s,t)=>at(s).fill(t);
  const screen=async name=>{await page.evaluate(()=>document.fonts.ready);if(process.env.HUSH_SCREENSHOTS)await page.screenshot({path:process.env.HUSH_SCREENSHOTS+'/'+name+'.png'})};
- const nav=name=>click('[data-view="'+name+'"]');
+ const nav=async name=>{if(await at('#mobile-toggle').isVisible())await click('#mobile-toggle');await click('[data-view="'+name+'"]')};
  const boot=async p=>{await p.goto(origin+'/app/');await p.waitForFunction(()=>!document.body.hasAttribute('aria-busy')&&document.querySelector('#gate-title').textContent.length)};
  await boot(page);await screen('gate');await click('#sample-button');await screen('overview');
+ await fill('#library-search','Kyoto');assert.equal(await at('.lib-row').count(),1);
+ await click('.pin');await page.waitForSelector('.pin[aria-pressed=true]');await click('.read-row');await at('#reader').waitFor();await page.keyboard.press('Escape');
+ await page.keyboard.press('Control+k');await click('#queue');assert.equal(await at('.lib-row').count(),1);
+ await click('.read-row');await click('[data-action=approve]');await page.waitForSelector('#empty-action');await click('#reset-filters');await click('#filters');
+ await at('#facts input').first().check();await click('#use-context');assert.equal(await at('#context-selection input:checked').count(),1);
+ await nav('overview');await click('#clear-selection');await click('#fold');assert(await at('#workspace.folded').count());await click('#fold');
  for(const width of [360,768,1280]){
    await page.setViewportSize({width,height:840});
    for(const name of ['overview','decide','memory','notes','settings','compose','activity']){
